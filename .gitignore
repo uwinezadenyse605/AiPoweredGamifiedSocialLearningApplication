@@ -1,0 +1,48 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Android / Gradle builds
+/app/build/
+**/build/
+*.apk
+*.ap_
+*.aab
+
+# Keystores and signing
+*.jks
+*.keystore
+*.keystore.properties
+
+# Google services config (often contains API keys)
+google-services.json
+app/google-services.json
+
+# Node / JS projects (admin dashboard, functions)
+/admin-dashboard/node_modules/
+/admin-dashboard/dist/
+/functions/node_modules/
+/admin-dashboard/.env
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*

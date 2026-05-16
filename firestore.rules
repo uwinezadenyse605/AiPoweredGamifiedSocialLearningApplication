@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.uid == "KwOP14okJmgPlj7tWAsAG5dBRIJ3"
+        && request.auth.token.email == "admin@aiquizapp.com";
+    }
+
+    function requesterUserPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function requesterSuspended() {
+      return signedIn()
+        && exists(requesterUserPath())
+        && get(requesterUserPath()).data.isSuspended == true;
+    }
+
+    function activeUser() {
+      return signedIn() && !requesterSuspended();
+    }
+
+    function selfIdentity(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function selfUser(userId) {
+      return activeUser() && selfIdentity(userId);
+    }
+
+    function selfChangedModerationFields() {
+      return request.resource.data.diff(resource.data).changedKeys().hasAny([
+        "isSuspended",
+        "moderatedByUid",
+        "moderatedByEmail"
+      ]);
+    }
+
+    match /faqs/{faqId} {
+      allow read: if isAdmin() || (activeUser() && resource.data.userId == request.auth.uid);
+
+      allow create: if activeUser()
+        && request.resource.data.userId == request.auth.uid
+        && (request.resource.data.isAnswered == false || request.resource.data.answered == false);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      // Allow reading own profile even when suspended so app can render suspension state.
+      allow read: if isAdmin() || selfIdentity(userId);
+      allow create: if selfIdentity(userId)
+        && request.resource.data.isSuspended != true
+        && !("moderatedByUid" in request.resource.data)
+        && !("moderatedByEmail" in request.resource.data);
+      allow update: if isAdmin() || (selfUser(userId) && !selfChangedModerationFields());
+      allow delete: if isAdmin();
+
+      match /{subCollection=**} {
+        allow read, write: if isAdmin() || selfUser(userId);
+      }
+    }
+
+    match /rewards/{rewardId} {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    match /ranks/{rankId} {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    match /leaderboard/{userId} {
+      allow read: if activeUser();
+      allow create, update: if selfUser(userId);
+      allow delete: if isAdmin();
+    }
+
+    match /admin/{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    match /admin/settings {
+      allow read: if activeUser();
+      allow write: if isAdmin();
+    }
+
+    match /cipher_missions/{missionId} {
+      allow read: if isAdmin() || (activeUser() && resource.data.isActive == true);
+      allow write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
